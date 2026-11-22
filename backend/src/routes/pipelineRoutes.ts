@@ -5,6 +5,8 @@ import fs from "node:fs";
 import { checkRepositoryCache } from "../services/cacheService.js";
 import { QuotaService } from "../services/quotaService.js";
 import { BACKEND_DIR, DIST_DIR, config } from "../config/env.js";
+import { pipelineRunLimiter } from "../middleware/rateLimit.js";
+import { sanitizeInput } from "../utils/security.js";
 
 export const pipelineRouter = Router();
 
@@ -13,15 +15,21 @@ export const pipelineRouter = Router();
  */
 pipelineRouter.post("/check-cache", async (req: Request, res: Response) => {
   try {
-    const repoUrl = req.body.repoUrl?.trim();
-    if (!repoUrl) {
-      return res.status(400).json({ error: "Missing repoUrl parameter" });
+    const rawUrl = typeof req.body.repoUrl === "string" ? req.body.repoUrl.trim() : "";
+    if (!rawUrl || rawUrl.length > 300) {
+      return res.status(400).json({ error: "Missing or invalid repoUrl parameter" });
     }
 
-    const result = await checkRepositoryCache(repoUrl);
+    const cleanUrl = rawUrl.replace(/\/+$/, "");
+    const isGitHubUrl = /^https:\/\/github\.com\/[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+(?:\.git)?$/i.test(cleanUrl);
+    if (!isGitHubUrl && config.NODE_ENV === "production") {
+      return res.status(400).json({ error: "Only public GitHub repository URLs are permitted." });
+    }
+
+    const result = await checkRepositoryCache(cleanUrl);
     return res.json(result);
   } catch (error: any) {
-    return res.status(500).json({ isCacheHit: false, error: error.message });
+    return res.status(500).json({ isCacheHit: false, error: config.DEBUG_MODE ? error.message : "Cache lookup failed" });
   }
 });
 
@@ -82,9 +90,16 @@ pipelineRouter.get("/status", (_req: Request, res: Response) => {
 /**
  * Pipeline Run with Server-Sent Events (SSE) Streaming
  */
-pipelineRouter.post("/run", async (req: Request, res: Response) => {
+pipelineRouter.post("/run", pipelineRunLimiter, async (req: Request, res: Response) => {
   const clientIp = req.headers["x-forwarded-for"]?.toString() || req.socket.remoteAddress || "127.0.0.1";
-  const userId = req.headers["x-user-id"]?.toString() || "dev_user";
+  const userId = req.user?.id || req.headers["x-user-id"]?.toString() || (config.NODE_ENV !== "production" ? "dev_user" : null);
+
+  if (!userId) {
+    return res.status(401).json({
+      error: "Unauthorized",
+      message: "Authentication required to initiate video pipeline generation.",
+    });
+  }
 
   // Rate Limiting
   const rateLimit = QuotaService.checkRateLimit(clientIp);

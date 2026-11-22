@@ -37,10 +37,23 @@ backend/temp/
 .env.*
 *.env
 !.env.example
+!frontend/.env.example
+!backend/.env.example
 frontend/.env
 frontend/.env.*
 backend/.env
 backend/.env.*
+*.pem
+*.key
+*.cert
+*.crt
+*.p12
+*.pfx
+credentials.json
+service-account*.json
+*.sqlite
+*.sqlite3
+*.db
 
 # Logs
 *.log

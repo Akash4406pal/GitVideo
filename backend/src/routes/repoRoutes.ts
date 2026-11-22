@@ -3,6 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { DIST_DIR, config } from "../config/env.js";
 import { callBharatCodeModel } from "../storyboard/llmClient.js";
+import { llmChatLimiter } from "../middleware/rateLimit.js";
+import { sanitizeInput } from "../utils/security.js";
 
 export const repoRouter = Router();
 
@@ -48,11 +50,17 @@ ${repo.name} is a **${repo.detectedLanguages?.join(" / ") || "Multi-language"}**
   return res.json({ exists: false, content: null });
 });
 
-repoRouter.post("/chat", async (req: Request, res: Response) => {
-  const question = String(req.body.question || "").trim();
-  if (!question) {
+repoRouter.post("/chat", llmChatLimiter, async (req: Request, res: Response) => {
+  const rawQuestion = typeof req.body.question === "string" ? req.body.question.trim() : "";
+  if (!rawQuestion) {
     return res.status(400).json({ error: "Question cannot be empty" });
   }
+
+  if (rawQuestion.length > 500) {
+    return res.status(400).json({ error: "Question exceeds maximum allowed length of 500 characters" });
+  }
+
+  const question = sanitizeInput(rawQuestion);
 
   const distDir = DIST_DIR;
   const skeletonPath = path.join(distDir, "skeleton.json");

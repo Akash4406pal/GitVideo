@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from "express";
 import fs from "node:fs";
 import path from "node:path";
 import { DIST_DIR } from "../config/env.js";
+import { sanitizeFileName } from "../utils/security.js";
 
 export const videoRouter = Router();
 
@@ -77,14 +78,22 @@ videoRouter.get("/", (req: Request, res: Response) => {
 });
 
 /**
- * Preview individual voiceover audio clips
+ * Preview individual voiceover audio clips with path traversal prevention
  */
 videoRouter.get("/audio/:clipName", (req: Request, res: Response) => {
   const rawClip = Array.isArray(req.params.clipName) ? req.params.clipName[0] : req.params.clipName;
-  const clipName = path.basename(String(rawClip || ""));
-  const audioPath = path.join(DIST_DIR, "audio", clipName);
+  const clipName = sanitizeFileName(String(rawClip || ""));
 
-  if (!fs.existsSync(audioPath)) {
+  // Strictly enforce filename format to prevent path traversal or reading unintended files
+  if (!/^[a-zA-Z0-9_\-]+\.(mp3|wav)$/i.test(clipName)) {
+    return res.status(400).json({ error: "Invalid audio clip identifier" });
+  }
+
+  const audioDir = path.resolve(DIST_DIR, "audio");
+  const audioPath = path.resolve(audioDir, clipName);
+
+  // Guarantee that the resolved audioPath is strictly contained within audioDir
+  if (!audioPath.startsWith(audioDir) || !fs.existsSync(audioPath)) {
     return res.status(404).json({ error: `Audio clip '${clipName}' not found.` });
   }
 

@@ -33,6 +33,7 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.id = user.id || token.sub;
         token.provider = account?.provider || "oauth";
+        token.role = (user as any).role || "user";
       }
       return token;
     },
@@ -40,6 +41,7 @@ export const authOptions: NextAuthOptions = {
       if (session.user) {
         session.user.id = (token.id as string) || (token.sub as string);
         session.user.provider = (token.provider as string) || "oauth";
+        (session.user as any).role = (token.role as string) || "user";
       }
       return session;
     },

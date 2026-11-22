@@ -28,6 +28,7 @@ for (const candidate of envCandidates) {
 const EnvSchema = z.object({
   PORT: z.coerce.number().default(5001),
   NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
+  DEBUG_MODE: z.coerce.boolean().default(false),
   BHARATCODE_API_KEY: z.string().default(""),
   BHARATCODE_BASE_URL: z.string().url().default("https://bharatcode.ai/api/model/v1"),
   BHARATCODE_MODEL: z.string().default("qwen-3.8-27b"),
@@ -35,6 +36,10 @@ const EnvSchema = z.object({
   TTS_VOICE: z.string().default("en-US-ChristopherNeural"),
   CACHE_DIR: z.string().default(path.join(BACKEND_DIR, ".cache")),
   OUTPUT_DIR: z.string().default(path.join(BACKEND_DIR, "dist")),
+  ALLOWED_ORIGINS: z.string().default("http://localhost:3000,http://127.0.0.1:3000"),
+  ADMIN_SECRET_KEY: z.string().optional().default(""),
+  NEXTAUTH_SECRET: z.string().optional().default(""),
+  INTERNAL_API_SECRET: z.string().optional().default(""),
 });
 
 function loadConfig() {
@@ -49,6 +54,7 @@ function loadConfig() {
   const raw = parsed.success ? parsed.data : {
     PORT: Number(process.env.PORT) || 5001,
     NODE_ENV: (process.env.NODE_ENV as any) || "development",
+    DEBUG_MODE: process.env.DEBUG_MODE === "true",
     BHARATCODE_API_KEY: process.env.BHARATCODE_API_KEY || "",
     BHARATCODE_BASE_URL: process.env.BHARATCODE_BASE_URL || "https://bharatcode.ai/api/model/v1",
     BHARATCODE_MODEL: process.env.BHARATCODE_MODEL || "qwen-3.8-27b",
@@ -56,6 +62,10 @@ function loadConfig() {
     TTS_VOICE: process.env.TTS_VOICE || "en-US-ChristopherNeural",
     CACHE_DIR: process.env.CACHE_DIR || path.join(BACKEND_DIR, ".cache"),
     OUTPUT_DIR: process.env.OUTPUT_DIR || path.join(BACKEND_DIR, "dist"),
+    ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS || "http://localhost:3000,http://127.0.0.1:3000",
+    ADMIN_SECRET_KEY: process.env.ADMIN_SECRET_KEY || "",
+    NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET || "",
+    INTERNAL_API_SECRET: process.env.INTERNAL_API_SECRET || "",
   };
 
   // Ensure CACHE_DIR and OUTPUT_DIR are resolved to absolute paths

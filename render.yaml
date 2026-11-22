@@ -17,7 +17,17 @@ services:
         value: ./.cache
       - key: OUTPUT_DIR
         value: ./dist
+      - key: DEBUG_MODE
+        value: "false"
+      - key: ALLOWED_ORIGINS
+        value: "https://gitvideo.netlify.app"
       - key: BHARATCODE_API_KEY
         sync: false
       - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_SECRET_KEY
+        sync: false
+      - key: INTERNAL_API_SECRET
+        sync: false
+      - key: NEXTAUTH_SECRET
         sync: false

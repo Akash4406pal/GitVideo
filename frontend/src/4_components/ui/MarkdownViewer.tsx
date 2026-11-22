@@ -97,13 +97,18 @@ function MermaidDiagram({ code }: { code: string }) {
             secondaryColor: "#1e1b4b",
             tertiaryColor: "#0f172a",
           },
-          securityLevel: "loose",
+          securityLevel: "strict",
         });
 
         const uniqueId = `mermaid-svg-${Math.random().toString(36).substring(2, 9)}`;
         const { svg } = await mermaid.render(uniqueId, code.trim());
         if (isMounted) {
-          setSvgContent(svg);
+          // Sanitize SVG content against XSS script injection
+          const sanitizedSvg = svg
+            .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
+            .replace(/on\w+="[^"]*"/gi, "")
+            .replace(/javascript:[^"']*/gi, "");
+          setSvgContent(sanitizedSvg);
           setHasError(false);
         }
       } catch (err) {

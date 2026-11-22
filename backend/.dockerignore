@@ -3,6 +3,14 @@ dist
 .cache
 .env
 .env.*
+*.env
+*.pem
+*.key
+*.cert
+credentials.json
+service-account*.json
+*.sqlite
+*.db
 *.mp4
 *.mp3
 *.wav
