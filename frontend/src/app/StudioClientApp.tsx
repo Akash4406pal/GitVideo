@@ -17,6 +17,7 @@ import { ShowcaseGallery } from "../4_components/ShowcaseGallery";
 import { FileTreeSelector } from "../4_components/FileTreeSelector";
 import { Footer } from "../4_components/Footer";
 import { StudioLoadingSkeleton } from "../4_components/ui/StudioLoadingSkeleton";
+import { ProWorkbench } from "../4_components/workbench/ProWorkbench";
 import type { EditableStoryboard } from "../4_components/StoryboardEditor";
 import type { CacheCheckResult } from "../1_domain/pipeline";
 
@@ -149,16 +150,16 @@ export function StudioClientApp({ initialSession }: StudioClientAppProps) {
   const effectiveSession = session !== undefined ? session : initialSession;
 
   // View state immediately initialized based on server session and URL query params
-  const [view, setView] = useState<"landing" | "dashboard" | "runner">(() => {
+  const [view, setView] = useState<"landing" | "dashboard" | "runner" | "workbench">(() => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       const v = params.get("view");
-      if (v === "runner" || v === "studio") return "runner";
+      if (v === "workbench" || v === "runner" || v === "studio") return "workbench";
       if (v === "dashboard") return "dashboard";
       if (v === "landing") return "landing";
     }
-    // If user is already authenticated on the server, open directly into DashboardHub!
-    return initialSession?.user ? "dashboard" : "landing";
+    // If user is already authenticated on the server, open directly into Pro Workbench!
+    return initialSession?.user ? "workbench" : "landing";
   });
 
   const [activeSection, setActiveSection] = useState<StudioSection>("ingest");
@@ -199,10 +200,19 @@ export function StudioClientApp({ initialSession }: StudioClientAppProps) {
     skeleton,
   } = usePipeline();
 
+  // Local editable storyboard state synced with pipeline
+  const [localStoryboard, setLocalStoryboard] = useState<EditableStoryboard>(storyboard || DEFAULT_STORYBOARD);
+
+  useEffect(() => {
+    if (storyboard) {
+      setLocalStoryboard(storyboard);
+    }
+  }, [storyboard]);
+
   // Keep view synchronized if authentication state updates on client
   useEffect(() => {
     if (effectiveSession?.user) {
-      setView((prev) => (prev === "landing" ? "dashboard" : prev));
+      setView((prev) => (prev === "landing" ? "workbench" : prev));
     } else if (status === "unauthenticated" && !initialSession?.user) {
       setView("landing");
     }
@@ -249,14 +259,7 @@ export function StudioClientApp({ initialSession }: StudioClientAppProps) {
     }
     setActiveVideoOverride(null);
     analyzeRepo(url, skipRender, isShorts ?? job.isShorts ?? false, files || focusedFiles, directive);
-    setView("runner");
-
-    setTimeout(() => {
-      const telemEl = document.getElementById("telemetry");
-      if (telemEl) {
-        telemEl.scrollIntoView({ behavior: "smooth" });
-      }
-    }, 100);
+    setView("workbench");
   };
 
   const handleDashboardWorkflow = async (
@@ -272,11 +275,7 @@ export function StudioClientApp({ initialSession }: StudioClientAppProps) {
 
     if (mode === "storyboard_only") {
       setStudioTab("storyboard");
-      setView("runner");
-      setTimeout(() => {
-        const studioEl = document.getElementById("studio");
-        if (studioEl) studioEl.scrollIntoView({ behavior: "smooth" });
-      }, 100);
+      setView("workbench");
       return;
     }
 
@@ -313,30 +312,19 @@ export function StudioClientApp({ initialSession }: StudioClientAppProps) {
   const handleAcceptCached = (videoUrl: string) => {
     setIsCacheModalOpen(false);
     setActiveVideoOverride(videoUrl);
-    setView("runner");
-    setTimeout(() => {
-      const studioEl = document.getElementById("studio");
-      if (studioEl) {
-        studioEl.scrollIntoView({ behavior: "smooth" });
-      }
-    }, 100);
+    setView("workbench");
   };
 
   const handleForceFresh = () => {
     setIsCacheModalOpen(false);
     setStudioTab("video");
+    setView("workbench");
     handleAnalyzeRepo(pendingRepoUrl, false, job.isShorts || false);
   };
 
   const handlePlayDemoVideo = () => {
     setActiveVideoOverride("/api/video");
-    setView("runner");
-    setTimeout(() => {
-      const studioEl = document.getElementById("studio");
-      if (studioEl) {
-        studioEl.scrollIntoView({ behavior: "smooth" });
-      }
-    }, 100);
+    setView("workbench");
   };
 
   const effectiveVideoUrl = activeVideoOverride || job.videoUrl;
@@ -352,13 +340,50 @@ export function StudioClientApp({ initialSession }: StudioClientAppProps) {
       <LandingPage
         onEnterStudio={() => {
           if (effectiveSession?.user) {
-            setView("dashboard");
+            setView("workbench");
           } else {
             handleOpenAuth("Sign in or create an account to enter the studio.", "signup");
           }
         }}
         isAuthenticated={false}
         sampleVideoUrl={job.videoUrl}
+      />
+    );
+  }
+
+  // 3. Pro Workbench (Fixed 3-Pane IDE Flow)
+  if (view === "workbench") {
+    return (
+      <ProWorkbench
+        job={{
+          ...job,
+          videoUrl: effectiveVideoUrl,
+        }}
+        storyboard={localStoryboard}
+        setStoryboard={setLocalStoryboard}
+        steps={steps}
+        astMetrics={astMetrics}
+        logs={logs}
+        skeleton={skeleton}
+        formattedTimer={formattedTimer}
+        isRunning={isRunning}
+        isDiffOpen={isDiffOpen}
+        openDiff={openDiff}
+        closeDiff={closeDiff}
+        isCancelling={isCancelling}
+        cancelJob={cancelJob}
+        copied={copied}
+        copyLogs={copyLogs}
+        apiError={apiError}
+        clearError={clearError}
+        onAnalyzeRepo={handleAnalyzeRepo}
+        onPlayDemoVideo={handlePlayDemoVideo}
+        onToggleView={() => setView("landing")}
+        cacheResult={cacheResult}
+        isCacheModalOpen={isCacheModalOpen}
+        onAcceptCached={handleAcceptCached}
+        onForceFresh={handleForceFresh}
+        onCloseCacheModal={() => setIsCacheModalOpen(false)}
       />
     );
   }
