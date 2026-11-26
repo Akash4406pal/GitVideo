@@ -60,26 +60,38 @@ flowchart LR
 
 ```text
 GitVideo/
-├── backend/                         # Backend engine (Node.js & TypeScript)
+├── backend/                         # Backend engine (Node.js, Express, Prisma, Remotion)
 │   ├── src/
-│   │   ├── types/
-│   │   │   └── skeleton.ts          # Zod schemas for Skeleton, Snippets, and Graph
-│   │   ├── ingest/
-│   │   │   └── cloner.ts            # Git cloner & local repository resolver
-│   │   ├── analyzer/
-│   │   │   ├── fileFilter.ts        # Noise/lockfile/binary exclusion filter
-│   │   │   ├── languageDetector.ts  # Manifest inspector (TS, JS, Python, Go, etc.)
-│   │   │   ├── codeExtractor.ts     # Entrypoint & AST import snippet slicer
-│   │   │   └── skeletonBuilder.ts   # Compiles and validates skeleton.json
-│   │   └── index.ts                 # CLI pipeline entrypoint
-│   ├── .env.example                 # BharatCode API environment configuration
-│   ├── package.json
-│   └── tsconfig.json
-├── frontend/                        # Web dashboard & interactive player
+│   │   ├── analyzer/                # Language detector, code extractor, skeleton builder
+│   │   ├── config/                  # Validated environment configuration (env.ts)
+│   │   ├── db/                      # Prisma PostgreSQL client & adapter
+│   │   ├── errors/                  # Custom AppError hierarchy & RFC 7807 error handler
+│   │   ├── ingest/                  # Git cloner & repository sandbox
+│   │   ├── middleware/              # Helmet, CORS, Rate Limiters, RBAC Auth
+│   │   ├── remotion/                # Compositions, audio sequencer, headless video renderer
+│   │   ├── routes/                  # Pipeline, repo, user, video, and admin REST endpoints
+│   │   ├── services/                # Dual quota & content-addressed cache services
+│   │   ├── storyboard/              # BharatCode LLM prompts, validator, and JSON repair
+│   │   ├── tts/                     # Edge neural TTS synthesizer & speech sanitizer
+│   │   └── utils/                   # Security hashing (bcrypt) & input sanitization
+├── frontend/                        # Next.js 14 App Router Studio & Workbench
+│   ├── src/
+│   │   ├── app/                     # Page routes & NextAuth API endpoints
+│   │   ├── components/              # Modular UI (dashboard, layout, modals, workbench, ui)
+│   │   ├── config/                  # Validated frontend env config
+│   │   ├── context/                 # Centralized state management (PipelineContext)
+│   │   ├── domain/                  # Strongly-typed domain models & entities
+│   │   ├── hooks/                   # Custom React hooks (usePipeline)
+│   │   ├── services/                # Typed API client, pipelineService, repoService, userService
+│   │   ├── shared/                  # NextAuth options, AppProviders, ErrorBoundary
+│   │   └── types/                   # Ambient & NextAuth type definitions
+├── ARCHITECTURE.md                  # Detailed system architecture & engineering guide
 ├── BharatCode.txt                   # Hackathon verification token
 ├── README.md                        # Project documentation
 └── .gitignore
 ```
+
+For complete details on the architecture, layer separation, state management, and security, see [ARCHITECTURE.md](file:///c:/Web%20Developement/Projects/GitVideo/ARCHITECTURE.md).
 
 ---
 

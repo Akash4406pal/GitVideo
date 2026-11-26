@@ -11,6 +11,7 @@ import { QuotaService } from "./services/quotaService.js";
 import { config } from "./config/env.js";
 import { authenticate } from "./middleware/auth.js";
 import { globalApiLimiter } from "./middleware/rateLimit.js";
+import { globalErrorHandler } from "./errors/errorHandler.js";
 
 dotenv.config();
 
@@ -104,27 +105,8 @@ app.use("/api/video", videoRouter);
 app.use("/api/repo", repoRouter);
 app.use("/api/admin", adminRouter);
 
-// 8. Global Error Handler (Hides stack traces and debug info in production)
-app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  if (config.NODE_ENV !== "production" || config.DEBUG_MODE) {
-    console.error("[ServerError:Debug]", err);
-  } else {
-    console.error("[ServerError]", err.name || "Error", err.message || "Unknown error");
-  }
-
-  if (res.headersSent) return;
-
-  const isProduction = config.NODE_ENV === "production" && !config.DEBUG_MODE;
-
-  res.status(err.status || 500).json({
-    error: isProduction && err.status !== 400 && err.status !== 401 && err.status !== 403 && err.status !== 429
-      ? "InternalServerError"
-      : err.name || "ServerError",
-    message: isProduction && (!err.status || err.status >= 500)
-      ? "An unexpected error occurred. Please contact support if the issue persists."
-      : err.message || "An error occurred processing the request.",
-  });
-});
+// 8. Global Error Handler (Centralized, RFC 7807 compliant, hides debug info in production)
+app.use(globalErrorHandler);
 
 // 9. Start Server
 const server = app.listen(PORT, () => {

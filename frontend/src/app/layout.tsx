@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { AuthProvider } from "@/5_shared/providers/AuthProvider";
+import { AppProviders } from "@/shared/providers/AppProviders";
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/5_shared/auth/authOptions";
+import { authOptions } from "@/shared/auth/authOptions";
 
 export const metadata: Metadata = {
   title: "GitVideo — Your Code. Your Story. Automatically.",
@@ -35,7 +35,7 @@ export default async function RootLayout({
         />
       </head>
       <body className="bg-surface font-sans text-sm text-on-surface flex flex-col min-h-screen">
-        <AuthProvider session={session}>{children}</AuthProvider>
+        <AppProviders session={session}>{children}</AppProviders>
       </body>
     </html>
   );

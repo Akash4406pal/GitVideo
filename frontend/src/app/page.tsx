@@ -1,5 +1,5 @@
 import { getServerSession } from "next-auth";
-import { authOptions } from "@/5_shared/auth/authOptions";
+import { authOptions } from "@/shared/auth/authOptions";
 import { StudioClientApp } from "./StudioClientApp";
 
 export default async function PipelinePage() {

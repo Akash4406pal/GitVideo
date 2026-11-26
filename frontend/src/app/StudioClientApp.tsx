@@ -4,26 +4,27 @@ import React, { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { useSession } from "next-auth/react";
 import type { Session } from "next-auth";
-import { usePipeline } from "../3_hooks/usePipeline";
-import { Header, StudioSection } from "../4_components/Header";
-import { DashboardHub } from "../4_components/DashboardHub";
-import { RepoInputBar } from "../4_components/RepoInputBar";
-import { JobStatusBar } from "../4_components/JobStatusBar";
-import { VideoPlayerCard } from "../4_components/VideoPlayerCard";
-import { OrchestrationGraph } from "../4_components/OrchestrationGraph";
-import { TelemetryTerminal } from "../4_components/TelemetryTerminal";
-import { AstGraphPreview } from "../4_components/AstGraphPreview";
-import { ShowcaseGallery } from "../4_components/ShowcaseGallery";
-import { FileTreeSelector } from "../4_components/FileTreeSelector";
-import { Footer } from "../4_components/Footer";
-import { StudioLoadingSkeleton } from "../4_components/ui/StudioLoadingSkeleton";
-import { ProWorkbench } from "../4_components/workbench/ProWorkbench";
-import type { EditableStoryboard } from "../4_components/StoryboardEditor";
-import type { CacheCheckResult } from "../1_domain/pipeline";
+import { usePipeline } from "@/hooks/usePipeline";
+import { Header, type StudioSection } from "@/components/layout/Header";
+import { DashboardHub } from "@/components/dashboard/DashboardHub";
+import { RepoInputBar } from "@/components/dashboard/RepoInputBar";
+import { JobStatusBar } from "@/components/dashboard/JobStatusBar";
+import { VideoPlayerCard } from "@/components/dashboard/VideoPlayerCard";
+import { OrchestrationGraph } from "@/components/dashboard/OrchestrationGraph";
+import { TelemetryTerminal } from "@/components/dashboard/TelemetryTerminal";
+import { AstGraphPreview } from "@/components/dashboard/AstGraphPreview";
+import { ShowcaseGallery } from "@/components/dashboard/ShowcaseGallery";
+import { FileTreeSelector } from "@/components/dashboard/FileTreeSelector";
+import { Footer } from "@/components/layout/Footer";
+import { StudioLoadingSkeleton } from "@/components/ui/StudioLoadingSkeleton";
+import { ProWorkbench } from "@/components/workbench/ProWorkbench";
+import type { EditableStoryboard } from "@/components/modals/StoryboardEditor";
+import type { CacheCheckResult } from "@/domain/pipeline";
+import { PipelineService } from "@/services/api/pipelineService";
 
 // Lazy-loaded heavy components & modals (Only downloaded when invoked)
 const LandingPage = dynamic(
-  () => import("../4_components/LandingPage").then((m) => m.LandingPage),
+  () => import("@/components/landing/LandingPage").then((m) => m.LandingPage),
   {
     loading: () => <StudioLoadingSkeleton />,
     ssr: false,
@@ -31,37 +32,37 @@ const LandingPage = dynamic(
 );
 
 const StoryboardEditor = dynamic(
-  () => import("../4_components/StoryboardEditor").then((m) => m.StoryboardEditor),
+  () => import("@/components/modals/StoryboardEditor").then((m) => m.StoryboardEditor),
   { ssr: false }
 );
 
 const AuthModal = dynamic(
-  () => import("../4_components/AuthModal").then((m) => m.AuthModal),
+  () => import("@/components/modals/AuthModal").then((m) => m.AuthModal),
   { ssr: false }
 );
 
 const AccountProfileModal = dynamic(
-  () => import("../4_components/AccountProfileModal").then((m) => m.AccountProfileModal),
+  () => import("@/components/modals/AccountProfileModal").then((m) => m.AccountProfileModal),
   { ssr: false }
 );
 
 const DiffModal = dynamic(
-  () => import("../4_components/DiffModal").then((m) => m.DiffModal),
+  () => import("@/components/modals/DiffModal").then((m) => m.DiffModal),
   { ssr: false }
 );
 
 const ArchitectureBlueprintModal = dynamic(
-  () => import("../4_components/ArchitectureBlueprintModal").then((m) => m.ArchitectureBlueprintModal),
+  () => import("@/components/modals/ArchitectureBlueprintModal").then((m) => m.ArchitectureBlueprintModal),
   { ssr: false }
 );
 
 const ArchitectureChatbot = dynamic(
-  () => import("../4_components/ArchitectureChatbot").then((m) => m.ArchitectureChatbot),
+  () => import("@/components/modals/ArchitectureChatbot").then((m) => m.ArchitectureChatbot),
   { ssr: false }
 );
 
 const CachePromptModal = dynamic(
-  () => import("../4_components/CachePromptModal").then((m) => m.CachePromptModal),
+  () => import("@/components/modals/CachePromptModal").then((m) => m.CachePromptModal),
   { ssr: false }
 );
 
@@ -286,19 +287,12 @@ export function StudioClientApp({ initialSession }: StudioClientAppProps) {
 
     // Smart Ingestion Check: Inspect if a pre-compiled or >85% matching walkthrough exists
     try {
-      const checkRes = await fetch("/api/pipeline/check-cache", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ repoUrl: url }),
-      });
-      if (checkRes.ok) {
-        const cacheData: CacheCheckResult = await checkRes.json();
-        if (cacheData.isCacheHit && cacheData.videoUrl) {
-          setPendingRepoUrl(url);
-          setCacheResult(cacheData);
-          setIsCacheModalOpen(true);
-          return;
-        }
+      const cacheData = await PipelineService.checkCache(url);
+      if (cacheData.isCacheHit && cacheData.videoUrl) {
+        setPendingRepoUrl(url);
+        setCacheResult(cacheData);
+        setIsCacheModalOpen(true);
+        return;
       }
     } catch (err) {
       console.warn("Cache check failed, proceeding to standard render:", err);
